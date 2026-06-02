@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Karnataka State Police — Intelligence System</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
+.login-card { max-width: 440px; width: 100%; background: var(--bg-secondary); border-radius: 16px; padding: 40px; border: 1px solid var(--border); }
+.login-header { text-align: center; margin-bottom: 32px; }
+.shield-icon { font-size: 52px; display: block; margin-bottom: 12px; }
+.login-header h1 { font-size: 22px; font-weight: 700; color: var(--text-primary); margin-bottom: 6px; }
+.login-header p { font-size: 15px; color: var(--text-secondary); }
+.role-heading { font-size: 16px; font-weight: 600; color: var(--text-secondary); margin-bottom: 16px; }
+.role-btn { width: 100%; background: var(--bg-tertiary); border: 2px solid var(--border); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 12px; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 16px; transition: border-color 0.2s, background 0.2s; }
+.role-btn:focus-visible { outline: 3px solid var(--accent-blue); outline-offset: 2px; }
+.role-btn.investigator:hover { border-color: #3B82F6; background: rgba(59,130,246,0.08); }
+.role-btn.analyst:hover { border-color: #10B981; background: rgba(16,185,129,0.08); }
+.role-btn.supervisor:hover { border-color: #8B5CF6; background: rgba(139,92,246,0.08); }
+.role-icon { width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.icon-investigator { background: rgba(59,130,246,0.2); }
+.icon-analyst { background: rgba(16,185,129,0.2); }
+.icon-supervisor { background: rgba(139,92,246,0.2); }
+.role-title { font-weight: 700; font-size: 16px; color: var(--text-primary); margin-bottom: 2px; }
+.role-desc { font-size: 13px; color: var(--text-secondary); }
+.login-footer { margin-top: 28px; text-align: center; font-size: 13px; color: var(--text-muted); line-height: 1.8; }
+</style>
+</head>
+<body>
+<main role="main">
+<div class="login-card">
+<div class="login-header">
+<span class="shield-icon">🛡️</span>
+<h1>Karnataka State Police</h1>
+<p>Datathon 2026 — Crime Intelligence System</p>
+</div>
+<h2 class="role-heading">Select Your Role to Continue</h2>
+<button class="role-btn investigator" onclick="selectRole(event, 'investigator')" aria-label="Login as Investigator">
+<div class="role-icon icon-investigator">🔍</div>
+<div><div class="role-title">Investigator</div><div class="role-desc">Full access to all crime records and analytics</div></div>
+</button>
+<button class="role-btn analyst" onclick="selectRole(event, 'analyst')" aria-label="Login as Analyst">
+<div class="role-icon icon-analyst">📊</div>
+<div><div class="role-title">Analyst</div><div class="role-desc">Access to statistics. Names and victim details are hidden</div></div>
+</button>
+<button class="role-btn supervisor" onclick="selectRole(event, 'supervisor')" aria-label="Login as Supervisor">
+<div class="role-icon icon-supervisor">👁️</div>
+<div><div class="role-title">Supervisor</div><div class="role-desc">Summary view only. Includes access to audit logs</div></div>
+</button>
+<div class="login-footer">
+<div>🔒 All data stays on your device. No internet required.</div>
+<div>Powered by Ollama + Llama2 (Free &amp; Open Source)</div>
+</div>
+</div>
+</main>
+<script>
+function selectRole(event, role) {
+  event.currentTarget.style.opacity = '0.7';
+  setTimeout(function() {
+    localStorage.setItem('ksp_role', role);
+    localStorage.setItem('ksp_session', Math.random().toString(36).substr(2, 9));
+    window.location.href = 'chat.html';
+  }, 200);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Audit Log — KSP Supervisor View</title>
+<link rel="stylesheet" href="style.css">
+<style>
+body { min-height: 100vh; }
+.topbar { background: var(--bg-secondary); padding: 16px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.topbar h1 { font-size: 18px; font-weight: 700; }
+.content { max-width: 1200px; margin: 0 auto; padding: 24px; }
+.info-card { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; }
+.info-icon { width: 44px; height: 44px; border-radius: 50%; background: rgba(139,92,246,0.2); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+.info-title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+.info-desc { font-size: 14px; color: var(--text-secondary); }
+#loading { font-size: 15px; color: var(--text-secondary); padding: 40px; text-align: center; }
+#record-count { font-size: 14px; color: var(--text-secondary); margin-bottom: 14px; }
+#error-msg { border: 1px solid var(--accent-red); display: none; }
+#error-text { color: var(--accent-red); font-size: 15px; }
+</style>
+</head>
+<body>
+<script>
+(function() { if (localStorage.getItem('ksp_role') !== 'supervisor') { alert('Access restricted. This page is for Supervisors only.'); window.location.href = 'index.html'; } })();
+</script>
+<header class="topbar">
+<h1>📋 Audit Log — Supervisor View</h1>
+<a href="chat.html" class="btn btn-ghost">← Back to Chat</a>
+</header>
+<div class="content">
+<div class="card info-card">
+<div class="info-icon">👁️</div>
+<div>
+<p class="info-title">Supervisor Access Only</p>
+<p class="info-desc">This log records every query made in the system including the AI-generated SQL and number of results returned.</p>
+</div>
+</div>
+<div id="loading">⏳ Loading audit records...</div>
+<div id="table-container" style="display:none">
+<p id="record-count"></p>
+<div class="table-wrapper">
+<table id="audit-table">
+<thead>
+<tr>
+<th>ID</th>
+<th>Time</th>
+<th>Role</th>
+<th>Query Asked</th>
+<th>SQL Generated</th>
+<th>Results</th>
+<th>Session</th>
+</tr>
+</thead>
+<tbody id="audit-body">
+</tbody>
+</table>
+</div>
+</div>
+<div id="error-msg" class="card">
+<p id="error-text"></p>
+</div>
+</div>
+<script>
+function escapeHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+async function loadAudit() {
+  try {
+    var res = await fetch('/api/audit?role=supervisor');
+    if (!res.ok) throw new Error('Failed with status ' + res.status);
+    var rows = await res.json();
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('table-container').style.display = 'block';
+    document.getElementById('record-count').textContent = 'Showing latest ' + rows.length + ' queries';
+    var tbody = document.getElementById('audit-body');
+    tbody.innerHTML = '';
+    rows.forEach(function(row) {
+      var tr = document.createElement('tr');
+      var roleClass = 'badge badge-' + (row.user_role || 'investigator');
+      var timeStr = row.timestamp ? new Date(row.timestamp).toLocaleString('en-IN') : '';
+      tr.innerHTML =
+        '<td>' + (row.id || '') + '</td>' +
+        '<td style="white-space:nowrap;font-size:13px">' + escapeHtml(timeStr) + '</td>' +
+        '<td><span class="' + roleClass + '">' + escapeHtml(row.user_role || '') + '</span></td>' +
+        '<td style="max-width:220px;word-break:break-word;font-size:13px">' + escapeHtml(row.input_query || '') + '</td>' +
+        '<td style="max-width:280px"><pre style="max-height:60px;overflow-y:auto;margin:0"><code>' + escapeHtml(row.sql_generated || '') + '</code></pre></td>' +
+        '<td style="text-align:center">' + (row.result_count || 0) + '</td>' +
+        '<td style="font-size:12px;color:var(--text-muted)">' + escapeHtml((row.session_id || '').substring(0, 8)) + '</td>';
+      tbody.appendChild(tr);
+    });
+  } catch(err) {
+    document.getElementById('loading').style.display = 'none';
+    var errDiv = document.getElementById('error-msg');
+    errDiv.style.display = 'block';
+    document.getElementById('error-text').textContent = 'Failed to load audit log. Make sure you are logged in as Supervisor and the server is running on port 3000.';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', loadAudit);
+</script>
+</body>
+</html>

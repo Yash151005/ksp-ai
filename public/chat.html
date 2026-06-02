@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KSP Crime Intelligence Chat</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body { display: flex; height: 100vh; overflow: hidden; margin: 0; }
+nav.sidebar { width: 280px; min-width: 280px; background: var(--bg-secondary); display: flex; flex-direction: column; border-right: 1px solid var(--border); overflow: hidden; }
+.sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); }
+.sidebar-brand { font-size: 11px; color: var(--text-muted); letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 6px; }
+.sidebar-title { font-size: 17px; font-weight: 700; color: var(--text-primary); }
+.sidebar-role { padding: 14px 20px; border-bottom: 1px solid var(--border); }
+.sidebar-role-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+.sidebar-suggestions { flex: 1; overflow-y: auto; padding: 16px; }
+.sidebar-suggestions h2 { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 12px; }
+.suggestion-btn { width: 100%; text-align: left; background: var(--bg-tertiary); border: none; border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; font-size: 13px; color: var(--text-primary); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; transition: background 0.15s; }
+.suggestion-btn:hover { background: #475569; }
+.suggestion-btn:focus-visible { outline: 2px solid var(--accent-blue); }
+.sidebar-recent { padding: 14px 16px; border-top: 1px solid var(--border); }
+.sidebar-recent h2 { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 10px; }
+.recent-item { width: 100%; text-align: left; background: none; border: none; color: var(--text-muted); font-size: 13px; cursor: pointer; padding: 4px 0; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; }
+.recent-item:hover { color: var(--text-primary); }
+.sidebar-footer { padding: 14px 16px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.main-area { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { background: var(--bg-secondary); padding: 14px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.topbar-title { font-size: 18px; font-weight: 700; }
+#messages { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+.welcome-card { text-align: center; padding: 40px 20px; }
+.welcome-card h2 { font-size: 20px; margin-bottom: 12px; }
+.welcome-card p { color: var(--text-secondary); font-size: 15px; }
+.message-user { align-self: flex-end; max-width: 72%; background: var(--accent-blue); color: white; border-radius: 18px 18px 4px 18px; padding: 14px 18px; font-size: 15px; line-height: 1.6; }
+.message-user-label { font-size: 12px; color: rgba(255,255,255,0.7); margin-bottom: 4px; }
+.message-assistant { align-self: flex-start; max-width: 86%; width: 100%; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 18px 18px 18px 4px; padding: 20px; font-size: 15px; line-height: 1.6; box-sizing: border-box; }
+.msg-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.msg-answer { font-size: 15px; color: var(--text-primary); margin-bottom: 16px; line-height: 1.7; }
+.chart-container { margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.chart-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+.table-label { font-size: 13px; color: var(--text-secondary); margin-bottom: 10px; }
+.insights-section { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 14px; }
+.insights-heading { font-size: 12px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px; }
+.insight-card { background: var(--bg-primary); border-left: 3px solid var(--accent-blue); border-radius: 0 var(--radius) var(--radius) 0; padding: 10px 14px; margin-bottom: 8px; font-size: 14px; color: var(--text-secondary); }
+.explain-section { margin-top: 12px; }
+.explain-section summary { font-size: 13px; color: var(--text-muted); padding: 6px 0; }
+.explain-body { background: var(--bg-primary); border-radius: var(--radius); padding: 14px; margin-top: 8px; }
+.explain-text { font-size: 13px; color: var(--text-secondary); margin-bottom: 8px; }
+.explain-sql-label { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+.error-bubble { align-self: flex-start; background: #7F1D1D; border: 1px solid #991B1B; border-radius: var(--radius); padding: 16px; max-width: 80%; }
+.error-text { font-size: 15px; color: #FCA5A5; margin-bottom: 10px; }
+.typing-bubble { align-self: flex-start; background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 18px; padding: 14px 20px; }
+.typing-text { font-size: 14px; color: var(--text-secondary); margin-bottom: 6px; }
+.input-footer { padding: 16px 24px; background: var(--bg-secondary); border-top: 1px solid var(--border); flex-shrink: 0; }
+.loading-status { font-size: 13px; color: var(--text-secondary); height: 20px; margin-bottom: 10px; }
+.input-row { display: flex; gap: 12px; align-items: flex-end; }
+#input-box { flex: 1; padding: 12px 16px; border-radius: var(--radius); min-height: 52px; max-height: 160px; resize: none; line-height: 1.5; }
+.network-container { margin-bottom: 16px; background: var(--bg-primary); border-radius: var(--radius); padding: 16px; }
+</style>
+</head>
+<body>
+<script>
+(function() { var r = localStorage.getItem('ksp_role'); var s = localStorage.getItem('ksp_session'); if (!r || !s) { window.location.href = 'index.html'; } })();
+</script>
+<nav class="sidebar" role="navigation" aria-label="Main navigation">
+<div class="sidebar-header">
+<p class="sidebar-brand">KARNATAKA STATE POLICE</p>
+<h1 class="sidebar-title">Intelligence System</h1>
+</div>
+<div class="sidebar-role">
+<div class="sidebar-role-label">LOGGED IN AS</div>
+<span id="role-badge" class="badge"></span>
+</div>
+<div class="sidebar-suggestions">
+<h2>💡 Sample Questions</h2>
+<div id="suggestions-list"></div>
+</div>
+<div class="sidebar-recent">
+<h2>🕐 Recent Queries</h2>
+<div id="recent-list">No queries yet.</div>
+</div>
+<div class="sidebar-footer">
+<button id="new-chat-btn" class="btn btn-ghost" style="width:100%">🗑️ Clear Chat</button>
+<a id="audit-link" href="audit.html" class="btn btn-ghost" style="width:100%;display:none">📋 View Audit Log</a>
+<button id="logout-btn" class="btn btn-ghost" style="width:100%">🚪 Logout</button>
+</div>
+</nav>
+<main class="main-area" role="main">
+<header class="topbar">
+<span class="topbar-title">🛡️ KSP Crime Intelligence</span>
+<span id="status-indicator">⚪ Checking AI status...</span>
+</header>
+<div id="messages">
+<div id="welcome-msg" class="card welcome-card">
+<h2>Welcome to KSP Intelligence System</h2>
+<p style="color:var(--text-secondary);font-size:15px">Type your question below or choose a sample question from the left panel.</p>
+<p style="margin-top:16px;font-size:14px;color:var(--text-muted)">Your questions are answered using local AI. No data leaves your device.</p>
+</div>
+</div>
+<footer class="input-footer">
+<div id="loading-status" class="loading-status"></div>
+<div class="input-row">
+<label for="input-box" class="sr-only">Your question</label>
+<textarea id="input-box" placeholder="Ask a question about crime records... For example: Show theft cases in Bengaluru Urban"></textarea>
+<button id="send-btn" class="btn btn-primary">📤 Send Query</button>
+<button id="export-btn" class="btn btn-ghost">📄 Export PDF</button>
+</div>
+</footer>
+</main>
+<script>
+var ksp_role = localStorage.getItem('ksp_role');
+var ksp_session = localStorage.getItem('ksp_session');
+var chatHistory = [];
+var lastMessage = '';
+var chartCount = 0;
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+}
+
+function scrollToBottom() {
+  var m = document.getElementById('messages');
+  m.scrollTop = m.scrollHeight;
+}
+
+function createWelcomeMsg() {
+  var d = document.createElement('div');
+  d.id = 'welcome-msg';
+  d.className = 'card welcome-card';
+  d.innerHTML = '<h2>Welcome to KSP Intelligence System</h2><p style="color:var(--text-secondary);font-size:15px">Type your question below or choose a sample question from the left panel.</p><p style="margin-top:16px;font-size:14px;color:var(--text-muted)">Your questions are answered using local AI. No data leaves your device.</p>';
+  return d;
+}
+
+function init() {
+  var badge = document.getElementById('role-badge');
+  badge.textContent = ksp_role.charAt(0).toUpperCase() + ksp_role.slice(1);
+  badge.className = 'badge badge-' + ksp_role;
+
+  if (ksp_role === 'supervisor') {
+    document.getElementById('audit-link').style.display = 'flex';
+  }
+
+  loadSuggestions();
+  checkOllamaStatus();
+
+  document.getElementById('new-chat-btn').addEventListener('click', function() {
+    var messages = document.getElementById('messages');
+    messages.innerHTML = '';
+    messages.appendChild(createWelcomeMsg());
+    chatHistory = [];
+    var recentList = document.getElementById('recent-list');
+    recentList.innerHTML = '';
+    recentList.textContent = 'No queries yet.';
+  });
+
+  document.getElementById('send-btn').addEventListener('click', sendMessage);
+  document.getElementById('export-btn').addEventListener('click', exportPDF);
+
+  document.getElementById('logout-btn').addEventListener('click', function() {
+    localStorage.removeItem('ksp_role');
+    localStorage.removeItem('ksp_session');
+    window.location.href = 'index.html';
+  });
+
+  document.getElementById('input-box').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+}
+
+function loadSuggestions() {
+  fetch('/api/suggestions').then(function(r) { return r.json(); }).then(function(suggestions) {
+    var list = document.getElementById('suggestions-list');
+    list.innerHTML = '';
+    suggestions.forEach(function(s) {
+      var btn = document.createElement('button');
+      btn.className = 'suggestion-btn';
+      btn.textContent = s;
+      btn.title = s;
+      btn.addEventListener('click', function() {
+        document.getElementById('input-box').value = s;
+        document.getElementById('input-box').focus();
+      });
+      list.appendChild(btn);
+    });
+  }).catch(function() {});
+}
+
+function checkOllamaStatus() {
+  var indicator = document.getElementById('status-indicator');
+  fetch('http://localhost:11434/api/tags').then(function() {
+    indicator.textContent = '🟢 AI Ready (Ollama + Llama2)';
+    indicator.style.color = 'var(--accent-green)';
+  }).catch(function() {
+    indicator.textContent = '🟡 Using Keyword Search (Run: ollama serve)';
+    indicator.style.color = 'var(--accent-yellow)';
+  });
+}
+
+function appendUserMessage(text) {
+  var div = document.createElement('div');
+  div.className = 'message-user';
+  div.innerHTML = '<div class="message-user-label">👮 You</div><p>' + escapeHtml(text) + '</p>';
+  document.getElementById('messages').appendChild(div);
+  scrollToBottom();
+}
+
+function appendAssistantMessage(data) {
+  if (!data || typeof data !== 'object') {
+    appendErrorMessage('Invalid response received. Please try again.');
+    return;
+  }
+
+  var div = document.createElement('div');
+  div.className = 'message-assistant';
+
+  var confClass = data.confidence === 'high' ? 'confidence-high' : data.confidence === 'medium' ? 'confidence-medium' : 'confidence-low';
+  var confText = data.confidence === 'high' ? '✓ High Confidence' : data.confidence === 'medium' ? '~ Medium Confidence' : '? Low Confidence';
+
+  var html = '<div class="msg-header"><span>🛡️</span><strong>KSP Intelligence</strong><span class="confidence-badge ' + confClass + '">' + confText + '</span></div>';
+  html += '<p class="msg-answer">' + escapeHtml(data.answer || 'No response') + '</p>';
+
+  var chartId = null;
+  if (data.chart_type === 'bar' && data.data && Array.isArray(data.data) && data.data.length > 0) {
+    chartId = 'chart-' + (++chartCount);
+    html += '<div class="chart-container"><p class="chart-label">📊 Data Visualization</p><canvas id="' + chartId + '" height="250"></canvas></div>';
+  }
+
+  if (data.chart_type === 'table' && data.data && Array.isArray(data.data) && data.data.length > 0) {
+    try {
+      var keys = Object.keys(data.data[0]);
+      if (keys.length > 0) {
+        html += '<div><p class="table-label">📋 Query Results (' + data.data.length + ' records found)</p><div class="table-wrapper"><table><thead><tr>';
+        keys.forEach(function(k) { html += '<th>' + escapeHtml(k) + '</th>'; });
+        html += '</tr></thead><tbody>';
+        data.data.slice(0, 50).forEach(function(row) {
+          html += '<tr>';
+          keys.forEach(function(k) {
+            var val = row[k];
+            html += '<td>' + (val === null || val === undefined ? '<span style="color:var(--text-muted)">—</span>' : escapeHtml(String(val))) + '</td>';
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table></div></div>';
+      }
+    } catch(tableErr) {
+      console.error('Table error:', tableErr);
+    }
+  } else if (data.data && Array.isArray(data.data) && data.data.length > 0) {
+    // Fallback: show table if data exists but chart_type is not 'table'
+    try {
+      var keys = Object.keys(data.data[0]);
+      if (keys.length > 0) {
+        html += '<div><p class="table-label">📋 Results (' + data.data.length + ' records)</p><div class="table-wrapper"><table><thead><tr>';
+        keys.forEach(function(k) { html += '<th>' + escapeHtml(k) + '</th>'; });
+        html += '</tr></thead><tbody>';
+        data.data.slice(0, 50).forEach(function(row) {
+          html += '<tr>';
+          keys.forEach(function(k) {
+            var val = row[k];
+            html += '<td>' + (val === null || val === undefined ? '<span style="color:var(--text-muted)">—</span>' : escapeHtml(String(val))) + '</td>';
+          });
+          html += '</tr>';
+        });
+        html += '</tbody></table></div></div>';
+      }
+    } catch(fallbackErr) {
+      console.error('Fallback table error:', fallbackErr);
+    }
+  }
+
+  if (data.chart_type === 'network' && data.data && Array.isArray(data.data) && data.data.length > 0) {
+    var netId = 'net-' + (++chartCount);
+    html += '<div class="network-container"><p class="chart-label">🕸️ Criminal Network</p><svg width="100%" height="220" viewBox="0 0 600 220" id="' + netId + '">';
+    var nodes = data.data.slice(0, 8);
+    nodes.forEach(function(node, i) {
+      var cx = nodes.length === 1 ? 300 : 40 + (i * (520 / Math.max(nodes.length - 1, 1)));
+      var cy = 110;
+      html += '<circle cx="' + cx + '" cy="' + cy + '" r="26" fill="#3B82F6" stroke="#334155" stroke-width="2"/>';
+      var label = node.name ? node.name.substring(0, 8) : String(i + 1);
+      html += '<text x="' + cx + '" y="' + (cy + 4) + '" text-anchor="middle" font-size="10" fill="white">' + escapeHtml(label) + '</text>';
+      if (i < nodes.length - 1) {
+        var cx2 = 40 + ((i + 1) * (520 / Math.max(nodes.length - 1, 1)));
+        html += '<line x1="' + cx + '" y1="' + cy + '" x2="' + cx2 + '" y2="' + cy + '" stroke="#64748B" stroke-width="1.5" stroke-dasharray="4"/>';
+      }
+    });
+    html += '</svg></div>';
+  }
+
+  html += '<div class="insights-section"><p class="insights-heading">💡 AI Insights</p>';
+  if (Array.isArray(data.insights) && data.insights.length > 0) {
+    data.insights.forEach(function(insight) {
+      html += '<div class="insight-card">💡 ' + escapeHtml(String(insight)) + '</div>';
+    });
+  } else {
+    html += '<div class="insight-card">💡 No additional insights available.</div>';
+  }
+  html += '</div>';
+
+  html += '<details class="explain-section"><summary>🔍 How I found this answer</summary><div class="explain-body"><p class="explain-text">' + escapeHtml(data.explanation || 'No explanation available') + '</p><p class="explain-sql-label">Database Query Used:</p><pre><code>' + escapeHtml(data.sql || 'No SQL') + '</code></pre></div></details>';
+
+  div.innerHTML = html;
+  document.getElementById('messages').appendChild(div);
+
+  if (chartId) {
+    var canvas = document.getElementById(chartId);
+    if (canvas && data.data && Array.isArray(data.data) && data.data.length > 0) {
+      try {
+        var keys2 = Object.keys(data.data[0]).filter(function(k) { return k !== 'id'; });
+        if (keys2.length >= 1) {
+          var labelKey = keys2[0];
+          var valueKey = null;
+          
+          // Find numeric column (count, COUNT(*), etc)
+          for (var i = 1; i < keys2.length; i++) {
+            var firstVal = data.data[0][keys2[i]];
+            if (typeof firstVal === 'number' || !isNaN(Number(firstVal))) {
+              valueKey = keys2[i];
+              break;
+            }
+          }
+          
+          if (!valueKey && keys2.length > 1) valueKey = keys2[1];
+          if (!valueKey) valueKey = keys2[0];
+          
+          var labels = data.data.map(function(r) { return String(r[labelKey] || '').substring(0, 25); }).slice(0, 20);
+          var values = data.data.map(function(r) { var v = Number(r[valueKey]); return isNaN(v) ? 0 : v; }).slice(0, 20);
+          
+          if (labels.length > 0 && values.length > 0 && values.some(function(v) { return v > 0; })) {
+            new Chart(canvas, {
+              type: 'bar',
+              data: {
+                labels: labels,
+                datasets: [{
+                  label: 'Count',
+                  data: values,
+                  backgroundColor: ['#3B82F6','#60A5FA','#93C5FD','#BFDBFE','#1D4ED8','#2563EB','#1E40AF','#0D47A1','#1565C0','#1976D2','#1E88E5','#2196F3','#42A5F5','#64B5F6','#90CAF9','#BBDEFB','#3B82F6','#60A5FA','#93C5FD','#BFDBFE'],
+                  borderRadius: 4,
+                  borderSkipped: false
+                }]
+              },
+              options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                indexAxis: labels.some(function(l) { return l.length > 15; }) ? 'y' : 'x',
+                plugins: { 
+                  legend: { display: false },
+                  tooltip: { backgroundColor: 'rgba(0,0,0,0.8)', padding: 12, titleFont: { size: 14 }, bodyFont: { size: 13 } }
+                },
+                scales: {
+                  x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94A3B8', maxRotation: 45, minRotation: 0 } },
+                  y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94A3B8' }, beginAtZero: true }
+                }
+              }
+            });
+          }
+        }
+      } catch(chartErr) {
+        console.error('Chart error:', chartErr);
+      }
+    }
+  }
+
+  scrollToBottom();
+  return div;
+}
+
+function appendErrorMessage(errorText) {
+  var div = document.createElement('div');
+  div.className = 'error-bubble';
+  div.innerHTML = '<p class="error-text">⚠️ ' + escapeHtml(errorText) + '</p><button class="btn btn-ghost" style="font-size:14px" onclick="retryLast()">🔄 Try Again</button>';
+  document.getElementById('messages').appendChild(div);
+  scrollToBottom();
+}
+
+function retryLast() {
+  if (lastMessage) {
+    document.getElementById('input-box').value = lastMessage;
+    sendMessage();
+  }
+}
+
+function showTyping() {
+  var div = document.createElement('div');
+  div.id = 'typing-indicator';
+  div.className = 'typing-bubble';
+  div.innerHTML = '<p class="typing-text">🤖 AI is thinking...</p><span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+  document.getElementById('messages').appendChild(div);
+  scrollToBottom();
+}
+
+function removeTyping() {
+  var el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function updateRecent(text) {
+  var list = document.getElementById('recent-list');
+  if (list.textContent.trim() === 'No queries yet.') list.innerHTML = '';
+  var existing = list.querySelectorAll('button');
+  if (existing.length >= 4) list.removeChild(list.lastChild);
+  var btn = document.createElement('button');
+  btn.className = 'recent-item';
+  var truncated = text.length > 45 ? text.substring(0, 45) + '...' : text;
+  btn.textContent = truncated;
+  btn.title = text;
+  btn.addEventListener('click', function() {
+    document.getElementById('input-box').value = text;
+    document.getElementById('input-box').focus();
+  });
+  list.insertBefore(btn, list.firstChild);
+}
+
+async function sendMessage() {
+  var inputBox = document.getElementById('input-box');
+  var msg = inputBox.value.trim();
+  if (!msg) return;
+  lastMessage = msg;
+  inputBox.value = '';
+  var sendBtn = document.getElementById('send-btn');
+  sendBtn.disabled = true;
+  sendBtn.textContent = '⏳ Sending...';
+  document.getElementById('loading-status').textContent = '🤖 AI is analyzing your query, please wait...';
+  var welcomeEl = document.getElementById('welcome-msg');
+  if (welcomeEl) welcomeEl.remove();
+  appendUserMessage(msg);
+  chatHistory.push({ role: 'user', content: msg });
+  updateRecent(msg);
+  showTyping();
+  try {
+    var res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: msg, role: ksp_role, session_id: ksp_session, history: chatHistory })
+    });
+    removeTyping();
+    document.getElementById('loading-status').textContent = '';
+    if (res.ok) {
+      var data = await res.json();
+      if (data && data.answer) {
+        appendAssistantMessage(data);
+        chatHistory.push({ role: 'assistant', content: data.answer });
+      } else {
+        appendErrorMessage('Invalid response format. Please try again.');
+      }
+    } else {
+      var errData = {};
+      try { errData = await res.json(); } catch(e) {}
+      appendErrorMessage(errData.error || 'Server error. Please try again.');
+    }
+  } catch(networkErr) {
+    removeTyping();
+    document.getElementById('loading-status').textContent = '';
+    appendErrorMessage('Connection failed. Make sure the server is running on port 3000 with: npm start');
+  } finally {
+    sendBtn.disabled = false;
+    sendBtn.textContent = '📤 Send Query';
+    inputBox.focus();
+  }
+}
+
+function exportPDF() {
+  if (window.jspdf && window.jspdf.jsPDF) { doExport(); return; }
+  var script = document.createElement('script');
+  script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+  script.onload = doExport;
+  document.head.appendChild(script);
+}
+
+function doExport() {
+  var doc = new window.jspdf.jsPDF();
+  doc.setFontSize(18); doc.setFont('helvetica', 'bold');
+  doc.text('Karnataka State Police', 105, 20, { align: 'center' });
+  doc.setFontSize(13); doc.setFont('helvetica', 'normal');
+  doc.text('Confidential Intelligence Report', 105, 30, { align: 'center' });
+  doc.setFontSize(11);
+  doc.text('Role: ' + ksp_role + '   |   Date: ' + new Date().toLocaleDateString('en-IN'), 105, 40, { align: 'center' });
+  doc.line(15, 44, 195, 44);
+  var y = 54;
+  document.getElementById('messages').querySelectorAll('.message-user, .message-assistant').forEach(function(el) {
+    var lines = el.innerText.split('\n').filter(function(l) { return l.trim().length > 0; });
+    lines.forEach(function(line) {
+      if (y > 270) { doc.addPage(); y = 20; }
+      doc.setFontSize(11);
+      doc.text(line.substring(0, 90), 15, y);
+      y += 7;
+    });
+    y += 4;
+  });
+  doc.save('KSP-Intelligence-Report-' + new Date().toISOString().slice(0, 10) + '.pdf');
+}
+
+init();
+</script>
+</body>
+</html>

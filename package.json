@@ -1,0 +1,19 @@
+{
+  "name": "ksp-ai",
+  "version": "1.0.0",
+  "description": "KSP Datathon 2026 Challenge 01 - Intelligent Conversational AI for Crime Database",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node seed.js"
+  },
+  "dependencies": {
+    "better-sqlite3": "latest",
+    "cors": "latest",
+    "dotenv": "latest",
+    "express": "latest",
+    "node-fetch": "^2.7.0",
+    "ollama": "^0.6.3",
+    "uuid": "latest"
+  }
+}
